@@ -38,7 +38,6 @@ public class Start {
         String name = console.readLine();
         System.out.println("Ora scegli la categoria tra: WIZARD 🤓, PALADIN 🤪, PRIEST ✝️, THIEF 🥷");
         String answer;
-
         //inizializzazione Movimenti e Rooms
 
         Movements movements = new Movements();
