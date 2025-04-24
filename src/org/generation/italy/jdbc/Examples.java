@@ -1,36 +1,33 @@
 package org.generation.italy.jdbc;
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.SQLException;
-import java.sql.Statement;
+
+import org.postgresql.jdbc.PgConnection;
+
+import java.sql.*;
+
 import org.postgresql.Driver;
-//ogni driver ha un blocco statico e viene istanziato un oggetto della sua classe e poi fa
-//driverManager.registerdDriver(x)
 
 public class Examples {
-    public static void main (String[] args) {
-        //questo metodo è più lungo rispetto a Driver d = null perchè avendo il driver come stringa
-        //potrò modificarlo più facilmente
-        try {
-            Class.forName("org.postgresql.Driver");
-        } catch (ClassNotFoundException e) {
-            System.out.println("Driver jdbc non configurato correttamente");;
-            System.exit(-1);
-        }
-        //Driver d = null;
+    public static void main (String[] args){
+//        try {
+//            Class.forName("org.postgresql.Driver");
+//        } catch (ClassNotFoundException e) {
+//            System.out.println("Driver jdbc non configurato correttamente");
+//            System.exit(-1);
+//        }
+//        Driver d = null;
 
-        String url = "jdbc:postgresql://localhost:5432/company";
-        String user = "postgresMaster";
-        String password = "goPostgresGo";
-        String query = "SELECT productid, productname, unitprice FROM products";
-        //  simple factory idiom
-        try {
-            Connection con = DriverManager.getConnection(url, user, password);
+        String query = "SELECT productid AS id, productname, unitprice FROM products";
+
+
+        try(Connection con = JdbcConnectionFactory.createConnection(); //Simple Factory Idiom
+            Statement st =  con.createStatement();) { // Factory method pattern
             System.out.println("Connessione stabilita");
             System.out.println(con.getClass().getName());
-            //  factory method pattern
-            Statement st = con.createStatement();
             System.out.println(st.getClass().getName());
+            ResultSet rs = st.executeQuery(query);  // Factory method pattern
+            while(rs.next()){
+                System.out.printf("id: %d productname: %s unitprice: %f%n" , rs.getInt("id"), rs.getString("productname"), rs.getDouble("unitprice"));
+            }
         } catch (SQLException e) {
             e.printStackTrace();
         }
