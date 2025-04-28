@@ -1,11 +1,14 @@
 package org.generation.italy.jdbc;
 
+import org.postgresql.jdbc.PgConnection;
+
 import java.sql.*;
 import java.util.List;
 
+import org.postgresql.Driver;
 
 public class Examples {
-    public static void main (String[] args) throws SQLException, DataException {
+    public static void main (String[] args) throws Exception{
 //        try {
 //            Class.forName("org.postgresql.Driver");
 //        } catch (ClassNotFoundException e) {
@@ -15,6 +18,7 @@ public class Examples {
 //        Driver d = null;
 
         String query = "SELECT productid AS id, productname, unitprice FROM products";
+
 
 //        try(Connection con = JdbcConnectionFactory.createConnection(); //Simple Factory Idiom
 //            Statement st =  con.createStatement();) { // Factory method pattern
@@ -30,8 +34,8 @@ public class Examples {
 //        } catch (SQLException e) {
 //            e.printStackTrace();
 //        }
-        String productsByCategoryAndPrice = "SELECT productid, productname, unitprice, discontinued FROM products WHERE categoryid = ? AND unitprice < ?";
-        String shippersByNameLike = "SELECT shipperid, comanyname, phone FROM shippers WHERE companyname LIKE ?";
+        String productsByCategoryAndPrice = "SELECT productid, productname, supplierid, categoryid, unitprice, discontinued FROM products WHERE categoryid = ? AND unitprice < ?";
+        String shippersByNameLike = "SELECT shipperid, companyname, phone FROM shippers WHERE companyname LIKE ?";
         RowMapper<Product> rowMapper = rs -> new Product(
                 rs.getInt("productid"),
                 rs.getString("productname"),
@@ -40,16 +44,26 @@ public class Examples {
                 rs.getDouble("unitprice"),
                 rs.getInt("discontinued")
         );
-        OurJdbcTemplate template = new OurJdbcTemplate(JdbcConnectionFactory.createConnection());
+        Connection c = JdbcConnectionFactory.createConnection();
+        OurJdbcTemplate template = new OurJdbcTemplate(c);
         List<Product> ps = template.<Product>query(productsByCategoryAndPrice, rowMapper, 2, 20);
         ps.forEach(p -> System.out.println(p.getProductName()));
         RowMapper<Shipper> rms = rs -> new Shipper(rs.getInt("shipperid"),
                                                             rs.getString("companyname"),
                                                             rs.getString("phone"));
-        List<Shipper> ls = template.query(shippersByNameLike, rms, "%s%");
+        List<Shipper> ls = template.query(shippersByNameLike, rms, "%pippo%");
         ls.forEach(s -> System.out.println(s.getCompanyName()));
-        int ln = template.update("DELETE FROM products WHERE productid = ?", 2);
+        int ln = template.update("DELETE FROM products WHERE productid = ?", 10000);
         System.out.println(ln);
+        c.commit();
+        String updateProd = """
+                UPDATE products
+                SET productname = ?, unitprice = ?
+                WHERE productid = ?
+                """;
+        int upLn = template.update(updateProd, "Product pippo", 15, 1);
+        System.out.println(upLn);
+        c.commit();
 
     }
 }
