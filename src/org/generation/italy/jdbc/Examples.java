@@ -1,13 +1,11 @@
 package org.generation.italy.jdbc;
 
-import org.postgresql.jdbc.PgConnection;
-
 import java.sql.*;
+import java.util.List;
 
-import org.postgresql.Driver;
 
 public class Examples {
-    public static void main (String[] args){
+    public static void main (String[] args) throws SQLException, DataException {
 //        try {
 //            Class.forName("org.postgresql.Driver");
 //        } catch (ClassNotFoundException e) {
@@ -18,20 +16,40 @@ public class Examples {
 
         String query = "SELECT productid AS id, productname, unitprice FROM products";
 
+//        try(Connection con = JdbcConnectionFactory.createConnection(); //Simple Factory Idiom
+//            Statement st =  con.createStatement();) { // Factory method pattern
+//            System.out.println("Connessione stabilita");
+//            System.out.println(con.getClass().getName());
+//            System.out.println(st.getClass().getName());
+//            ResultSet rs = st.executeQuery(query);  // Factory method pattern
+//            while(rs.next()){
+//                System.out.printf("id: %d productname: %s unitprice: %f%n" , rs.getInt("id"),
+//                                                                             rs.getString("productname"),
+//                                                                             rs.getDouble("unitprice"));
+//            }
+//        } catch (SQLException e) {
+//            e.printStackTrace();
+//        }
+        String productsByCategoryAndPrice = "SELECT productid, productname, unitprice, discontinued FROM products WHERE categoryid = ? AND unitprice < ?";
+        String shippersByNameLike = "SELECT shipperid, comanyname, phone FROM shippers WHERE companyname LIKE ?";
+        RowMapper<Product> rowMapper = rs -> new Product(
+                rs.getInt("productid"),
+                rs.getString("productname"),
+                rs.getInt("supplierid"),
+                rs.getInt("categoryid"),
+                rs.getDouble("unitprice"),
+                rs.getInt("discontinued")
+        );
+        OurJdbcTemplate template = new OurJdbcTemplate(JdbcConnectionFactory.createConnection());
+        List<Product> ps = template.<Product>query(productsByCategoryAndPrice, rowMapper, 2, 20);
+        ps.forEach(p -> System.out.println(p.getProductName()));
+        RowMapper<Shipper> rms = rs -> new Shipper(rs.getInt("shipperid"),
+                                                            rs.getString("companyname"),
+                                                            rs.getString("phone"));
+        List<Shipper> ls = template.query(shippersByNameLike, rms, "%s%");
+        ls.forEach(s -> System.out.println(s.getCompanyName()));
+        int ln = template.update("DELETE FROM products WHERE productid = ?", 2);
+        System.out.println(ln);
 
-        try(Connection con = JdbcConnectionFactory.createConnection(); //Simple Factory Idiom
-            Statement st =  con.createStatement();) { // Factory method pattern
-            System.out.println("Connessione stabilita");
-            System.out.println(con.getClass().getName());
-            System.out.println(st.getClass().getName());
-            ResultSet rs = st.executeQuery(query);  // Factory method pattern
-            while(rs.next()){
-                System.out.printf("id: %d productname: %s unitprice: %f%n" , rs.getInt("id"),
-                                                                             rs.getString("productname"),
-                                                                             rs.getDouble("unitprice"));
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
     }
 }
